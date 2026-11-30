@@ -1,0 +1,384 @@
+/* Portfolio slider page. Scoped under .hero-scroll-section so generic names
+   (.slide, .overlay, .slider-controls, .current-slide ...) cannot leak to
+   other pages such as /about. */
+
+.hero-scroll-section {
+  position: relative;
+  width: 100%;
+}
+
+.hero-scroll-section .hero-slider {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - var(--pf-header, 0px));
+  height: calc(100svh - var(--pf-header, 0px));
+  min-height: 500px;
+  overflow: hidden;
+  background: #080808;
+}
+
+.hero-scroll-section .slides {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hero-scroll-section .slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  background-image: var(--bg);
+  background-size: cover;
+  background-position: center;
+
+  transform: translateY(100%);
+  transition: transform 0.9s cubic-bezier(0.77, 0, 0.18, 1);
+
+  opacity: 1;
+  visibility: visible;
+  z-index: 0;
+}
+
+.hero-scroll-section .slide.before {
+  transform: translateY(-100%);
+  z-index: 1;
+}
+
+.hero-scroll-section .slide.active {
+  transform: translateY(0);
+  z-index: 2;
+}
+
+.hero-scroll-section .overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.65),
+    rgba(0, 0, 0, 0.25),
+    rgba(0, 0, 0, 0.55)
+  );
+}
+
+.hero-scroll-section .slide-content {
+  position: absolute;
+  left: 15%;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #fff;
+  z-index: 2;
+}
+
+.hero-scroll-section .slide-content h1 {
+  font-family: "Playfair Display";
+  font-size: 80px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: -3px;
+  margin: 12px 0 25px;
+}
+
+.hero-scroll-section .slide-navigation {
+  position: absolute;
+  left: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  z-index: 10;
+}
+
+.hero-scroll-section .slide-link {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.hero-scroll-section .slide-link.active {
+  color: #ee7f1b;
+  opacity: 1;
+}
+
+.hero-scroll-section .slider-controls {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10;
+}
+
+.hero-scroll-section .pf-prev,
+.hero-scroll-section .pf-next {
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  transition: color 0.3s;
+}
+
+.hero-scroll-section .pf-prev:hover,
+.hero-scroll-section .pf-next:hover {
+  color: #ed801d;
+}
+
+.hero-scroll-section .slide-link {
+  font-size: 15px;
+  transition: opacity 0.3s, color 0.3s;
+}
+
+.hero-scroll-section .slide-link:hover {
+  opacity: 1;
+}
+
+.hero-scroll-section .slide-number {
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #ee7f1b;
+}
+
+.hero-scroll-section .portfolio-btn {
+  font-family: "satoshi";
+  display: inline-block;
+  padding: 18px 38px;
+  border: 1px solid #fff;
+  color: #fff;
+  text-decoration: none;
+  font-size: 14px;
+  transition: background 0.3s, color 0.3s;
+  border-radius: 70px;
+}
+
+.hero-scroll-section .portfolio-btn:hover {
+  background: #fff;
+  color: #000;
+}
+
+.hero-scroll-section .slide-content {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.45s;
+}
+
+.hero-scroll-section .slide.active .slide-content {
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .hero-scroll-section .slide-content {
+    left: 18%;
+  }
+
+  .hero-scroll-section .slide-navigation {
+    left: 4%;
+  }
+
+  .hero-scroll-section .slider-controls {
+    left: 4%;
+    right: 4%;
+  }
+}
+
+.hero-scroll-section .slider-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  font-size: 12px;
+}
+
+.hero-scroll-section .current-slide {
+  color: #ed801d;
+}
+
+.hero-scroll-section .progress-line {
+  width: 120px;
+  height: 2px;
+  background: #777;
+}
+
+.hero-scroll-section .progress-line span {
+  display: block;
+  width: 25%;
+  height: 100%;
+  background: #ed801d;
+  transition: width 0.4s;
+}
+
+.hero-scroll-section .hero-header,
+.hero-scroll-section .slide-navigation,
+.hero-scroll-section .slider-controls {
+  z-index: 10;
+}
+
+.hero-scroll-section .slide-content {
+  right: 5%;
+}
+
+.hero-scroll-section .slide-content h1 {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1279px) {
+  .hero-scroll-section .slide-content h1 {
+    font-size: clamp(48px, 7vw, 80px);
+    letter-spacing: -2px;
+  }
+}
+
+@media (max-width: 991px) {
+  .hero-scroll-section .hero-slider {
+    min-height: 480px;
+  }
+
+  .hero-scroll-section .slide-content {
+    left: 16%;
+  }
+
+  .hero-scroll-section .slide-content h1 {
+    font-size: clamp(42px, 8vw, 64px);
+    letter-spacing: -1.5px;
+    margin: 10px 0 22px;
+  }
+
+  .hero-scroll-section .portfolio-btn {
+    padding: 15px 32px;
+  }
+
+  .hero-scroll-section .slider-controls {
+    bottom: 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-scroll-section .slide-navigation {
+    left: 16px;
+    gap: 14px;
+  }
+
+  .hero-scroll-section .slide-link {
+    padding: 6px 4px;
+  }
+
+  .hero-scroll-section .slide-content {
+    left: 64px;
+    right: 20px;
+  }
+
+  .hero-scroll-section .slide-content h1 {
+    font-size: clamp(36px, 9.5vw, 54px);
+    letter-spacing: -1px;
+  }
+
+  .hero-scroll-section .slider-controls {
+    left: 20px;
+    right: 20px;
+    bottom: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-scroll-section .hero-slider {
+    min-height: 440px;
+  }
+
+  .hero-scroll-section .slide-navigation {
+    left: 10px;
+    gap: 12px;
+  }
+
+  .hero-scroll-section .slide-link {
+    font-size: 13px;
+  }
+
+  .hero-scroll-section .slide-content {
+    left: 52px;
+    right: 16px;
+  }
+
+  .hero-scroll-section .slide-number {
+    font-size: 14px;
+  }
+
+  .hero-scroll-section .slide-content h1 {
+    font-size: clamp(32px, 10.5vw, 44px);
+    line-height: 1.1;
+    margin: 8px 0 20px;
+  }
+
+  .hero-scroll-section .portfolio-btn {
+    padding: 13px 28px;
+    font-size: 13px;
+  }
+
+  .hero-scroll-section .overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.55),
+      rgba(0, 0, 0, 0.35),
+      rgba(0, 0, 0, 0.65)
+    );
+  }
+
+  .hero-scroll-section .slider-controls {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+  }
+
+  .hero-scroll-section .pf-prev,
+  .hero-scroll-section .pf-next {
+    font-size: 14px;
+    padding: 8px 4px;
+  }
+
+  .hero-scroll-section .slider-progress {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .hero-scroll-section .progress-line {
+    width: 64px;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero-scroll-section .progress-line {
+    width: 44px;
+  }
+
+  .hero-scroll-section .slide-content h1 {
+    font-size: 30px;
+  }
+}
+
+@media (max-height: 560px) and (max-width: 991px) {
+  .hero-scroll-section .hero-slider {
+    min-height: 340px;
+  }
+
+  .hero-scroll-section .slide-content h1 {
+    font-size: clamp(28px, 6vw, 40px);
+    margin: 6px 0 14px;
+  }
+
+  .hero-scroll-section .portfolio-btn {
+    padding: 10px 24px;
+  }
+
+  .hero-scroll-section .slide-navigation {
+    gap: 6px;
+  }
+
+  .hero-scroll-section .slider-controls {
+    bottom: 10px;
+  }
+}

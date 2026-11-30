@@ -1,0 +1,287 @@
+.bbt-hero {
+  position: relative;
+  width: 100%;
+  min-height: 640px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background-color: #000;
+  background-image: url("/img/hero-bg.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+/* orange glow top-right */
+.bbt-hero__glow {
+  position: absolute;
+  top: -150px;
+  right: -150px;
+  width: 600px;
+  height: 600px;
+  pointer-events: none;
+}
+
+.bbt-hero__content {
+  position: relative;
+  z-index: 2;
+  padding: 0 20px;
+  margin-top: -40px;
+}
+
+.bbt-hero__title {
+  margin: 0 0 24px;
+  font-weight: 600;
+  font-size: 80px;
+  line-height: 1.1;
+  color: #000000;
+}
+
+.bbt-hero__breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 20px;
+}
+
+.bbt-hero__breadcrumb a {
+  color: #000000;
+  text-decoration: none;
+  transition: opacity 0.3s;
+  transition: all 0.3s ease;
+}
+.bbt-hero__breadcrumb a:hover {
+  color: #ed801d;
+}
+
+.bbt-hero__sep {
+  display: flex;
+}
+.bbt-hero__current {
+  color: #000000;
+}
+
+.bbt-terms {
+  background: #ffffff;
+  padding: 80px 0px;
+}
+
+.bbt-terms__container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0px 10px;
+}
+
+.bbt-terms__title {
+  margin: 0 0 24px;
+  font-family: "Poppins", sans-serif;
+  font-weight: 600;
+  font-size: 64px;
+  line-height: 1.15;
+  color: #000000;
+}
+
+.bbt-terms__updated {
+  margin: 0 0 40px;
+  font-family: "Poppins", sans-serif;
+  font-size: 18px;
+  color: #000000;
+}
+
+.bbt-terms__intro,
+.bbt-terms__block p,
+.bbt-terms__block li {
+  margin: 0 0 16px;
+  font-family: "Poppins", sans-serif;
+  font-size: 18px;
+  line-height: 1.8;
+  color: #000000;
+}
+
+.bbt-terms__intro {
+  margin-bottom: 40px;
+}
+
+.bbt-terms__block {
+  padding-bottom: 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bbt-terms__block h3 {
+  margin: 0 0 16px;
+  font-family: "Poppins", sans-serif;
+  font-weight: 500;
+  font-size: 24px;
+  color: #000000;
+}
+
+.bbt-terms__block strong {
+  color: #000000;
+  font-weight: 500;
+}
+
+.bbt-terms__contact {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.bbt-terms__contact h3 {
+  font-weight: 600;
+  font-size: 28px;
+}
+
+.bbt-terms__contact ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bbt-terms__contact li {
+  margin-bottom: 10px;
+}
+.bbt-terms__contact li span {
+  margin-right: 6px;
+}
+
+.bbt-terms a {
+  color: #f47b20;
+  text-decoration: none;
+  word-break: break-word;
+  transition: opacity 0.3s;
+}
+.bbt-terms a:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+/* =====================================================================
+     RESPONSIVE: TERMS OF USE PAGE
+     ===================================================================== */
+.bbt-terms p,
+.bbt-terms li {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- <= 1279px ---------- */
+@media (max-width: 1279px) {
+  .bbt-hero__title {
+    font-size: 68px;
+  }
+  .bbt-terms__container {
+    padding: 0 24px;
+  }
+}
+
+/* ---------- <= 991px (tablet) ---------- */
+@media (max-width: 991px) {
+  .bbt-hero {
+    min-height: 480px;
+  }
+  .bbt-hero__glow {
+    width: 420px;
+    height: 420px;
+    top: -110px;
+    right: -110px;
+  }
+  .bbt-hero__title {
+    font-size: clamp(40px, 9vw, 60px);
+    margin-bottom: 20px;
+  }
+  .bbt-hero__breadcrumb {
+    font-size: 18px;
+    gap: 12px;
+  }
+
+  .bbt-terms {
+    padding: 56px 0;
+  }
+  .bbt-terms__intro,
+  .bbt-terms__block p,
+  .bbt-terms__block li {
+    font-size: 16px;
+    line-height: 1.75;
+  }
+  .bbt-terms__intro {
+    margin-bottom: 32px;
+  }
+  .bbt-terms__block {
+    padding-bottom: 26px;
+    margin-bottom: 4px;
+  }
+  .bbt-terms__block h3 {
+    font-size: 21px;
+  }
+  .bbt-terms__contact h3 {
+    font-size: 24px;
+  }
+}
+
+/* ---------- <= 600px (mobile) ---------- */
+@media (max-width: 600px) {
+  .bbt-hero {
+    min-height: 360px;
+  }
+  .bbt-hero__content {
+    padding: 0 16px;
+    margin-top: -20px;
+  }
+  .bbt-hero__title {
+    font-size: clamp(34px, 11vw, 46px);
+    margin-bottom: 16px;
+  }
+  .bbt-hero__breadcrumb {
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 15px;
+    gap: 8px 10px;
+  }
+  .bbt-hero__sep svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .bbt-terms {
+    padding: 40px 0 48px;
+  }
+  .bbt-terms__container {
+    padding: 0 16px;
+  }
+  .bbt-terms__intro,
+  .bbt-terms__block p,
+  .bbt-terms__block li {
+    font-size: 15px;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+  .bbt-terms__intro {
+    margin-bottom: 26px;
+  }
+  .bbt-terms__block {
+    padding-bottom: 20px;
+  }
+  .bbt-terms__block h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+  .bbt-terms__contact h3 {
+    font-size: 21px;
+  }
+  .bbt-terms__contact li {
+    margin-bottom: 14px;
+  }
+}
+
+/* ---------- <= 400px ---------- */
+@media (max-width: 400px) {
+  .bbt-hero {
+    min-height: 320px;
+  }
+}
+
+/* ---------- short landscape screens ---------- */
+@media (max-height: 520px) and (max-width: 991px) {
+  .bbt-hero {
+    min-height: 300px;
+  }
+}
