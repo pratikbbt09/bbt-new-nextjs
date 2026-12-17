@@ -59,9 +59,9 @@ export default function page() {
             </p>
             <p>
               <strong>Service</strong> refers to our website:{" "}
-              <a href="https://bytebrilliancetech.com/our-services/">
-                https://bytebrilliancetech.com/our-services/
-              </a>
+              <Link href="/">
+                https://bytebrilliancetech.com
+              </Link>
             </p>
             <p>
               <strong>You</strong> means the user or the organization using our
@@ -164,9 +164,9 @@ export default function page() {
               </li>
               <li>
                 <span>🌐</span> By visiting this page on our website:{" "}
-                <a href="https://bytebrilliancetech.com/contact">
+                <Link href="/contact">
                   https://bytebrilliancetech.com/contact
-                </a>
+                </Link>
               </li>
               <li>
                 <span>🏢</span> Address: 205, 2nd Floor, Exxoniic Mall, Ashram

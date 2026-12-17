@@ -49,9 +49,9 @@ export default function page() {
             At Byte Brilliance Tech, your privacy matters to us. This Privacy
             Policy explains how we collect, use, and protect your personal
             information when you visit{" "}
-            <a href="https://bytebrilliancetech.com/contact/">
-              https://bytebrilliancetech.com/contact/
-            </a>
+            <Link href="/contact">
+              https://bytebrilliancetech.com/contact
+            </Link>
           </p>
 
           <h2>What We Collect We may collect the following information :</h2>
@@ -116,9 +116,9 @@ export default function page() {
             </p>
             <p>
               🌐 By visiting this page on our website:{" "}
-              <a href="https://bytebrilliancetech.com/contact/">
-                https://bytebrilliancetech.com/contact/
-              </a>
+              <Link href="/contact">
+                https://bytebrilliancetech.com/contact
+              </Link>
             </p>
           </div>
         </div>
