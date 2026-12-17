@@ -1,56 +1,95 @@
 "use client";
 
 import { useState } from "react";
-import { sendContactForm } from "@/lib/contact";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import {
+  LIMITS,
+  SUBJECTS,
+  isContactField,
+  sendContactForm,
+  validateContact,
+  validateContactField,
+  type ContactErrors,
+  type ContactField,
+} from "@/lib/contact";
 
 type Status = { type: "ok" | "err" | null; text: string };
+type FieldEl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 export default function ContactForm() {
-  const [errors, setErrors] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<Status>({ type: null, text: "" });
   const [sending, setSending] = useState(false);
 
-  const fieldClass = (name: string, extra = "") =>
+  const fieldClass = (name: ContactField, extra = "") =>
     `cf__field${extra ? " " + extra : ""}${errors[name] ? " is-error" : ""}`;
+
+  // Props that wire an input to its error message (for screen readers too)
+  const a11y = (name: ContactField) => ({
+    "aria-invalid": errors[name] ? true : undefined,
+    "aria-describedby": errors[name] ? `cf-err-${name}` : undefined,
+  });
+
+  const errorText = (name: ContactField) =>
+    errors[name] ? (
+      <span className="cf__err" id={`cf-err-${name}`}>
+        {errors[name]}
+      </span>
+    ) : null;
+
+  function setFieldError(el: FieldEl) {
+    if (!isContactField(el.name)) return;
+    const name = el.name;
+    const msg = validateContactField(name, el.value);
+    setErrors((prev) =>
+      prev[name] === msg ? prev : { ...prev, [name]: msg },
+    );
+  }
+
+  // Check a field when the user leaves it
+  function onBlur(e: React.FocusEvent<HTMLFormElement>) {
+    setFieldError(e.target as EventTarget as FieldEl);
+  }
+
+  // While a field shows an error, re-check it as the user types so it clears once fixed
+  function onChange(e: React.ChangeEvent<HTMLFormElement>) {
+    const el = e.target as EventTarget as FieldEl;
+    if (isContactField(el.name) && errors[el.name]) setFieldError(el);
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sending) return;
     const form = e.currentTarget;
+    const data = new FormData(form);
 
-    // Validate every [required] field (same rules as your original script)
-    const next: Record<string, boolean> = {};
-    form
-      .querySelectorAll<
-        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-      >("[required]")
-      .forEach((el) => {
-        next[el.name] =
-          !el.value.trim() || (el.type === "email" && !EMAIL_RE.test(el.value));
-      });
+    const next = validateContact(data);
     setErrors(next);
 
-    if (Object.values(next).some(Boolean)) {
+    const firstBad = Object.keys(next)[0];
+    if (firstBad) {
       setStatus({
         type: "err",
-        text: "Please fill all required fields correctly.",
+        text: "Please correct the highlighted fields.",
       });
+      form.querySelector<FieldEl>(`[name="${firstBad}"]`)?.focus();
       return;
     }
 
+    setStatus({ type: null, text: "" });
     setSending(true);
     try {
-      await sendContactForm(new FormData(form));
+      await sendContactForm(data, "Contact page");
       setStatus({
         type: "ok",
         text: "Thank you! We’ll get back to you shortly.",
       });
       form.reset();
-    } catch {
+      setErrors({});
+    } catch (err) {
+      console.error(err);
       setStatus({
         type: "err",
-        text: "Something went wrong. Please try again.",
+        text: "Something went wrong. Please try again, or email us at info@bytebrilliancetech.com.",
       });
     } finally {
       setSending(false);
@@ -69,7 +108,23 @@ export default function ContactForm() {
       <h3 className="cf__title">Send Us a Message</h3>
       <span className="cf__bar"></span>
 
-      <form className="cf__form" id="cfForm" noValidate onSubmit={onSubmit}>
+      <form
+        className="cf__form"
+        id="cfForm"
+        noValidate
+        onSubmit={onSubmit}
+        onBlur={onBlur}
+        onChange={onChange}
+      >
+        {/* Honeypot: hidden from people, filled in by spam bots */}
+        <input
+          type="text"
+          name="botcheck"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          style={{ display: "none" }}
+        />
         <div className="cf__grid">
           <label className={fieldClass("name")}>
             <svg viewBox="0 0 24 24">
@@ -81,9 +136,12 @@ export default function ContactForm() {
               name="name"
               placeholder="Your Name"
               required
+              maxLength={LIMITS.nameMax}
               autoComplete="name"
+              {...a11y("name")}
             />
             <b>*</b>
+            {errorText("name")}
           </label>
 
           <label className={fieldClass("email")}>
@@ -96,9 +154,12 @@ export default function ContactForm() {
               name="email"
               placeholder="Your Email"
               required
+              maxLength={LIMITS.emailMax}
               autoComplete="email"
+              {...a11y("email")}
             />
             <b>*</b>
+            {errorText("email")}
           </label>
 
           <label className={fieldClass("phone")}>
@@ -109,8 +170,12 @@ export default function ContactForm() {
               type="tel"
               name="phone"
               placeholder="Phone Number"
+              inputMode="tel"
+              maxLength={LIMITS.phoneMax}
               autoComplete="tel"
+              {...a11y("phone")}
             />
+            {errorText("phone")}
           </label>
 
           <label className={fieldClass("subject", "cf__field--select")}>
@@ -118,19 +183,24 @@ export default function ContactForm() {
               <path d="M3 12V4h8l10 10-8 8L3 12z" />
               <circle cx="7.5" cy="8.5" r="1.2" />
             </svg>
-            <select name="subject" required defaultValue="">
+            <select
+              name="subject"
+              required
+              defaultValue=""
+              {...a11y("subject")}
+            >
               <option value="" disabled>
                 Subject
               </option>
-              <option>Website Development</option>
-              <option>UI / UX Design</option>
-              <option>Digital Marketing</option>
-              <option>Other</option>
+              {SUBJECTS.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
             </select>
             <b>*</b>
             <svg className="cf__chev" viewBox="0 0 24 24">
               <path d="M6 9l6 6 6-6" />
             </svg>
+            {errorText("subject")}
           </label>
 
           <label className={fieldClass("message", "cf__field--area")}>
@@ -146,7 +216,10 @@ export default function ContactForm() {
               rows={4}
               placeholder="Tell us about your project, requirement, or idea..."
               required
+              maxLength={LIMITS.messageMax}
+              {...a11y("message")}
             ></textarea>
+            {errorText("message")}
           </label>
         </div>
 

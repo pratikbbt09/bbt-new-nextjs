@@ -336,6 +336,19 @@
 .cf__field textarea::placeholder { color: #333; opacity: 1; }
 .cf__field b { color: #e11; font-size: 18px; }
 .cf__field.is-error { border-color: #e11; }
+.cf__field.is-error:focus-within { box-shadow: 0 0 0 4px rgba(221, 17, 17, 0.12); }
+/* Error text sits just under its field, so the layout doesn't jump */
+.cf__err {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 18px;
+  right: 18px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #e11;
+  cursor: default;
+}
+.cf__grid:has(.cf__err) { row-gap: 30px; }
 
 .cf__field--select select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 26px; }
 .cf__field--select select:invalid { color: #333; }

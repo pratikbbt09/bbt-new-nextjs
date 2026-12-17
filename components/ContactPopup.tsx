@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { CONTACT_ENDPOINT } from "@/lib/contact";
+import { useEffect, useRef, useState } from "react";
+import {
+  LIMITS,
+  SUBJECTS,
+  sendContactForm,
+  validateContact,
+  validateContactField,
+  type ContactErrors,
+  type ContactField,
+} from "@/lib/contact";
 
 // Anything matching this opens the popup (same list as your original script).
 const TRIGGER_SELECTOR =
@@ -17,16 +25,113 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+type Values = Record<ContactField, string> & { botcheck: string };
+type Status = { type: "ok" | "err" | null; text: string };
+
+const EMPTY: Values = {
+  name: "",
+  email: "",
+  phone: "",
+  subject: "",
+  message: "",
+  botcheck: "",
+};
+
+function toFormData(values: Values) {
+  const data = new FormData();
+  for (const [k, v] of Object.entries(values)) data.append(k, v);
+  return data;
+}
+
 export default function ContactPopup() {
   const overlayRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
+  /* ---------- form state ---------- */
+  const [values, setValues] = useState<Values>(EMPTY);
+  const [errors, setErrors] = useState<ContactErrors>({});
+  const [status, setStatus] = useState<Status>({ type: null, text: "" });
+  const [sending, setSending] = useState(false);
+
+  // Update a field; if it currently shows an error, re-check it so the
+  // message disappears as soon as the value becomes valid.
+  function update(field: keyof Values, value: string) {
+    setValues((v) => ({ ...v, [field]: value }));
+    if (field !== "botcheck" && errors[field]) {
+      setErrors((e) => ({ ...e, [field]: validateContactField(field, value) }));
+    }
+  }
+
+  // Check a field when the user leaves it
+  function touch(field: ContactField) {
+    setErrors((e) => ({
+      ...e,
+      [field]: validateContactField(field, values[field]),
+    }));
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (sending) return;
+
+    const data = toFormData(values);
+    const next = validateContact(data);
+    setErrors(next);
+
+    const firstBad = Object.keys(next)[0];
+    if (firstBad) {
+      setStatus({ type: "err", text: "Please correct the highlighted fields." });
+      const el = formRef.current?.elements.namedItem(firstBad);
+      if (el instanceof HTMLElement) el.focus();
+      return;
+    }
+
+    setStatus({ type: null, text: "" });
+    setSending(true);
+    try {
+      await sendContactForm(data, "Contact popup");
+      setStatus({ type: "ok", text: "Thanks! We’ll get back to you shortly." });
+      setValues(EMPTY);
+      setErrors({});
+    } catch (err) {
+      console.error(err);
+      setStatus({
+        type: "err",
+        text: "Something went wrong. Please try again, or email us at info@bytebrilliancetech.com.",
+      });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // Props shared by every field: value, handlers, error state for styling + a11y
+  const field = (name: ContactField) => ({
+    name,
+    value: values[name],
+    onChange: (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) => update(name, e.target.value),
+    onBlur: () => touch(name),
+    "aria-invalid": errors[name] ? true : undefined,
+    "aria-describedby": errors[name] ? `cp-err-${name}` : undefined,
+  });
+  const rowClass = (name: ContactField) =>
+    `cp-field${errors[name] ? " has-error" : ""}`;
+  const errorText = (name: ContactField) =>
+    errors[name] ? (
+      <p className="cp-error" id={`cp-err-${name}`}>
+        {errors[name]}
+      </p>
+    ) : null;
+
+  /* ---------- open / close + genie animation (DOM effect only) ---------- */
   useEffect(() => {
     const overlay = overlayRef.current;
     if (!overlay) return;
 
     const modal = overlay.querySelector<HTMLElement>(".cp-modal")!;
-    const form = overlay.querySelector<HTMLFormElement>("#cpForm")!;
-    const statusEl = overlay.querySelector<HTMLElement>("#cpStatus")!;
     const closeBtn = overlay.querySelector<HTMLButtonElement>("#cpClose")!;
 
     const reduce = window.matchMedia(
@@ -81,6 +186,13 @@ export default function ContactPopup() {
           else el.setAttribute("value", src[i].value);
           el.tabIndex = -1;
         });
+      const srcSelects = modal.querySelectorAll("select");
+      tpl.querySelectorAll("select").forEach((el, i) => {
+        el.querySelectorAll("option").forEach((o) => {
+          o.toggleAttribute("selected", o.value === srcSelects[i].value);
+        });
+        el.tabIndex = -1;
+      });
       tpl.style.width = rect.width + "px";
       tpl.style.height = rect.height + "px";
 
@@ -149,7 +261,7 @@ export default function ContactPopup() {
         if (t < 1) {
           rafId = requestAnimationFrame(step);
         } else {
-          wrap.parentNode && wrap.parentNode.removeChild(wrap);
+          wrap.remove();
           genieWrap = null;
           if (onDone) onDone();
         }
@@ -231,71 +343,12 @@ export default function ContactPopup() {
     overlay.addEventListener("click", onOverlayClick);
     document.addEventListener("keydown", onKeydown);
 
-    /* ---------- submit ---------- */
-    const onSubmit = (e: SubmitEvent) => {
-      e.preventDefault();
-      statusEl.className = "cp-status";
-      statusEl.textContent = "";
-
-      let ok = true;
-      form
-        .querySelectorAll(".cp-field")
-        .forEach((r) => r.classList.remove("has-error"));
-
-      form.querySelectorAll<HTMLElement>("[data-required]").forEach((row) => {
-        const input = row.querySelector<HTMLInputElement>("input")!;
-        const val = input.value.trim();
-        const bad =
-          !val ||
-          (input.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val));
-        if (bad) {
-          row.classList.add("has-error");
-          ok = false;
-        }
-      });
-
-      if (!ok) {
-        statusEl.classList.add("err");
-        statusEl.textContent = "Please fill your name and a valid email.";
-        return;
-      }
-
-      const btn = form.querySelector<HTMLButtonElement>(".cp-submit")!;
-      btn.disabled = true;
-
-      const data = new FormData(form);
-      const send: Promise<{ ok: boolean }> = CONTACT_ENDPOINT
-        ? fetch(CONTACT_ENDPOINT, {
-            method: "POST",
-            body: data,
-            headers: { Accept: "application/json" },
-          })
-        : Promise.resolve({ ok: true });
-
-      send
-        .then((res) => {
-          if (!res.ok) throw new Error("fail");
-          statusEl.classList.add("ok");
-          statusEl.textContent = "Thanks! We’ll get back to you shortly.";
-          form.reset();
-        })
-        .catch(() => {
-          statusEl.classList.add("err");
-          statusEl.textContent = "Something went wrong. Please try again.";
-        })
-        .then(() => {
-          btn.disabled = false;
-        });
-    };
-    form.addEventListener("submit", onSubmit);
-
     /* ---------- cleanup ---------- */
     return () => {
       document.removeEventListener("click", onTriggerClick, true);
       closeBtn.removeEventListener("click", close);
       overlay.removeEventListener("click", onOverlayClick);
       document.removeEventListener("keydown", onKeydown);
-      form.removeEventListener("submit", onSubmit);
       clearTimeout(hideTimer);
       cancelAnimationFrame(rafId);
       if (genieWrap && genieWrap.parentNode) {
@@ -338,67 +391,108 @@ export default function ContactPopup() {
         <p className="cp-sub">
           Fill in the form and we’ll get back to you shortly.
         </p>
-        <form className="cp-form" id="cpForm" noValidate>
-          <div className="cp-field" data-required>
+        <form className="cp-form" ref={formRef} noValidate onSubmit={onSubmit}>
+          {/* Honeypot: hidden from people, filled in by spam bots */}
+          <input
+            type="text"
+            name="botcheck"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            style={{ display: "none" }}
+            value={values.botcheck}
+            onChange={(e) => update("botcheck", e.target.value)}
+          />
+          <div className={rowClass("name")} data-required>
             <label className="cp-label" htmlFor="cpName">
               Name
             </label>
             <input
               className="cp-input"
               id="cpName"
-              name="name"
               type="text"
               placeholder="Your name"
+              maxLength={LIMITS.nameMax}
               autoComplete="name"
+              {...field("name")}
             />
+            {errorText("name")}
           </div>
-          <div className="cp-field" data-required>
+          <div className={rowClass("email")} data-required>
             <label className="cp-label" htmlFor="cpEmail">
               Email
             </label>
             <input
               className="cp-input"
               id="cpEmail"
-              name="email"
               type="email"
               placeholder="you@example.com"
+              maxLength={LIMITS.emailMax}
               autoComplete="email"
+              {...field("email")}
             />
+            {errorText("email")}
           </div>
-          <div className="cp-field">
+          <div className={rowClass("phone")}>
             <label className="cp-label" htmlFor="cpPhone">
               Phone
             </label>
             <input
               className="cp-input"
               id="cpPhone"
-              name="phone"
               type="tel"
               placeholder="+91 00000 00000"
+              inputMode="tel"
+              maxLength={LIMITS.phoneMax}
               autoComplete="tel"
+              {...field("phone")}
             />
+            {errorText("phone")}
           </div>
-          <div className="cp-field">
+          <div className={rowClass("subject")} data-required>
+            <label className="cp-label" htmlFor="cpSubject">
+              Subject
+            </label>
+            <div className="cp-select-wrap">
+              <select
+                className="cp-input cp-select"
+                id="cpSubject"
+                {...field("subject")}
+              >
+                <option value="" disabled>
+                  Select a subject
+                </option>
+                {SUBJECTS.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+            {errorText("subject")}
+          </div>
+          <div className={rowClass("message")} data-required>
             <label className="cp-label" htmlFor="cpMsg">
               Message
             </label>
             <textarea
               className="cp-input cp-textarea"
               id="cpMsg"
-              name="message"
               rows={4}
               placeholder="Tell us what you have in mind"
+              maxLength={LIMITS.messageMax}
+              {...field("message")}
             ></textarea>
+            {errorText("message")}
           </div>
-          <button type="submit" className="cp-submit">
-            Send Message
+          <button type="submit" className="cp-submit" disabled={sending}>
+            {sending ? "Sending..." : "Send Message"}
           </button>
           <p
-            className="cp-status"
-            id="cpStatus"
+            className={`cp-status${status.type ? " " + status.type : ""}`}
             role="status"
             aria-live="polite"
-          ></p>
+          >
+            {status.text}
+          </p>
         </form>
       </div>
     </div>
